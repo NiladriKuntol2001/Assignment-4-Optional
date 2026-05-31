@@ -1,0 +1,3 @@
+"C:\Program Files\CMake\bin\cmake.exe" -E rm -f CMakeFiles\matmul.dir/objects.a
+C:\msys64\mingw64\bin\ar.exe qc CMakeFiles\matmul.dir/objects.a @CMakeFiles\matmul.dir\objects1.rsp
+C:\msys64\mingw64\bin\g++.exe  -fopenmp -Wl,--whole-archive CMakeFiles\matmul.dir/objects.a -Wl,--no-whole-archive -o matmul.exe -Wl,--out-implib,libmatmul.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\matmul.dir\linkLibs.rsp

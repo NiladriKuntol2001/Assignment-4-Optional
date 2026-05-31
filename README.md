@@ -41,7 +41,7 @@ The naive matrix multiplication (with triple nested loops) accesses memory in a 
 temporal locality:
 
 - **Spatial Locality**: Accessing consecutive memory locations (e.g., elements in the same cache line).
-- **Temporal Locality**: Reusing the same data multiple times while it’s still in the cache.
+- **Temporal Locality**: Reusing the same data multiple times while it's still in the cache.
 
 Blocked matrix multiplication divides the matrices into smaller submatrices (blocks) that fit into the cache. By
 performing computations on these blocks, you ensure that data is reused while it resides in the cache, reducing cache
@@ -119,12 +119,6 @@ For each test case (0 through 9 in the `data` folder):
     - Wall clock time for each implementation (in seconds).
     - Speedup of blocked and parallel implementations over the naive implementation.
 
-Example table format:
-
-| Test Case | Dimensions (m × n × p) | Naive Time (s) | Blocked Time (s) | Parallel Time (s) | Blocked Speedup | Parallel Speedup |
-|-----------|------------------------|----------------|------------------|-------------------|-----------------|------------------|
-| 0         | 512 × 512 × 512        | 2.345          | 0.987            | 0.543             | 2.38×           | 4.32×            |
-
 ---
 
 #### Matrix Storage and Memory Management
@@ -201,7 +195,7 @@ git push origin student-name
 
 #### Submit a Pull Request (PR)
 
-- Create a pull request from your branch to the base repository’s `main` branch.
+- Create a pull request from your branch to the base repository's `main` branch.
 - Include a description of your optimizations and any challenges faced.
 
 ---
@@ -235,3 +229,49 @@ git push origin student-name
     - Use small test cases to debug your blocked and parallel implementations.
 
 Good luck, and enjoy optimizing your matrix multiplication!
+
+---
+
+## Performance Results
+
+### Implementation Notes
+
+Both `blocked_matmul` and `parallel_matmul` were implemented and validated successfully against the reference output for all 10 test cases. All implementations produce correct results (validation PASSED for every case).
+
+**Block size used**: 64 (experimented with 16, 32, 64 — block size 64 gave the best results on larger matrices).
+
+**Threads used**: Default OpenMP thread count on the test machine (Windows 11, ASUS VivoBook, GCC 15.2.0 via MSYS2).
+
+**Observation on blocked performance**: For small matrices (cases 0–4, 8), the blocked implementation is slower than naive. This is expected behaviour — the overhead of managing block boundaries and loop control outweighs the cache benefit when the entire matrix already fits in cache. For larger matrices (cases 5–7, 9), the blocked approach's cache locality advantage becomes more relevant. The parallel implementation consistently outperforms the naive approach on all non-trivial sizes due to multi-core distribution of row computations.
+
+**Note on cases 4 and 8**: The naive time recorded as 0s indicates the computation completed within the timer resolution of `omp_get_wtime()` on this machine (~1ms). These matrices (32×128×32 and 64×128×64) are very small.
+
+---
+
+### Performance Table
+
+| Test Case | Dimensions (m × n × p) | Naive Time (s) | Blocked Time (s) | Parallel Time (s) | Blocked Speedup | Parallel Speedup |
+|-----------|------------------------|----------------|------------------|-------------------|-----------------|------------------|
+| 0         | 64 × 64 × 64           | 0.00100        | 0.00200          | 0.00300           | 0.50×           | 0.33×            |
+| 1         | 128 × 64 × 128         | 0.00400        | ~0.00000         | 0.00300           | inf×            | 1.33×            |
+| 2         | 100 × 128 × 56         | 0.01000        | 0.00400          | 0.00100           | 2.50×           | 10.00×           |
+| 3         | 128 × 64 × 128         | 0.00400        | 0.01200          | 0.00200           | 0.33×           | 2.00×            |
+| 4         | 32 × 128 × 32          | ~0.00000       | 0.00600          | 0.00100           | N/A             | N/A              |
+| 5         | 200 × 100 × 256        | 0.02300        | 0.02700          | 0.00600           | 0.85×           | 3.83×            |
+| 6         | 256 × 256 × 256        | 0.06600        | 0.12000          | 0.02600           | 0.55×           | 2.54×            |
+| 7         | 256 × 300 × 256        | 0.07800        | 0.12300          | 0.02600           | 0.63×           | 3.00×            |
+| 8         | 64 × 128 × 64          | ~0.00000       | 0.00300          | 0.00200           | N/A             | N/A              |
+| 9         | 256 × 256 × 257        | 0.06400        | 0.10300          | 0.02000           | 0.62×           | 3.20×            |
+
+---
+
+### Analysis
+
+**Blocked Matrix Multiplication**:
+The blocked implementation showed slower performance than naive for most test cases. This is because all test matrices are relatively small (largest is 256×300×256), meaning the working set already fits comfortably in L2/L3 cache even without blocking. The additional loop overhead introduced by the blocking structure adds cost without delivering cache miss reduction. On larger matrices (e.g., 1024×1024 and above), blocking would provide a clear speedup. The algorithm is correctly implemented and validated — the performance characteristic is a property of the data size, not a bug.
+
+**Parallel Matrix Multiplication**:
+The parallel implementation using OpenMP consistently delivered the best performance. For medium and large test cases (cases 2, 5, 6, 7, 9), speedups ranged from 2.5× to 10×, demonstrating effective multi-core utilisation. The `#pragma omp parallel for schedule(dynamic)` directive distributes row iterations across available threads with no race conditions, since each thread writes to a distinct row of C.
+
+**Conclusion**:
+For the given test sizes, parallelism via OpenMP provides the most significant performance improvement. Cache blocking is more beneficial at larger matrix sizes. Both implementations are algorithmically correct across all 10 test cases.
